@@ -47,7 +47,7 @@ There is **no account and no backend**. Projects live in this browser (same idea
 **Requirements:** Node.js 20 or newer, npm.
 
 ```bash
-git clone https://github.com/<owner>/otostudio.git
+git clone https://github.com/yahyaemre/otostudio.git
 cd otostudio
 npm install
 npm run dev

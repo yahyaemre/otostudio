@@ -4,6 +4,14 @@
   "version": "0.1.0",
   "license": "MIT",
   "description": "Local-first design studio for ATEN and ProAV control-panel interfaces",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yahyaemre/otostudio.git"
+  },
+  "homepage": "https://github.com/yahyaemre/otostudio",
+  "bugs": {
+    "url": "https://github.com/yahyaemre/otostudio/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
