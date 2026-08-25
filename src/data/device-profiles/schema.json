@@ -1,0 +1,40 @@
+{
+  "id": "DeviceProfile",
+  "type": "object",
+  "required": ["id", "name", "libraryGroups", "components"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "libraryGroups": { "type": "array", "items": { "type": "string" } },
+    "starterPages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "componentIds": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "label", "group"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string" },
+          "label": { "type": "string" },
+          "icon": { "type": "string" },
+          "group": { "type": "string" },
+          "iconPosition": { "type": "string" },
+          "fill": { "type": "string" },
+          "iconColor": { "type": "string" },
+          "width": { "type": "number" },
+          "height": { "type": "number" }
+        }
+      }
+    }
+  }
+}

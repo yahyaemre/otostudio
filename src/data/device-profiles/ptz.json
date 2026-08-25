@@ -1,0 +1,23 @@
+{
+  "$schema": "./schema.json",
+  "id": "ptz",
+  "name": "PTZ Camera",
+  "description": "Pan, tilt, zoom, focus, and presets.",
+  "libraryGroups": ["ptz", "navigation", "system"],
+  "starterPages": [
+    {
+      "name": "Camera",
+      "componentIds": ["pan-left", "pan-right", "tilt-up", "tilt-down", "zoom-in", "zoom-out", "home", "preset"]
+    }
+  ],
+  "components": [
+    { "id": "pan-left", "type": "icon-button", "label": "Pan Left", "icon": "mdi:arrow-left", "group": "ptz", "iconPosition": "only" },
+    { "id": "pan-right", "type": "icon-button", "label": "Pan Right", "icon": "mdi:arrow-right", "group": "ptz", "iconPosition": "only" },
+    { "id": "tilt-up", "type": "icon-button", "label": "Tilt Up", "icon": "mdi:arrow-up", "group": "ptz", "iconPosition": "only" },
+    { "id": "tilt-down", "type": "icon-button", "label": "Tilt Down", "icon": "mdi:arrow-down", "group": "ptz", "iconPosition": "only" },
+    { "id": "zoom-in", "type": "button", "label": "Zoom In", "icon": "mdi:magnify-plus-outline", "group": "ptz" },
+    { "id": "zoom-out", "type": "button", "label": "Zoom Out", "icon": "mdi:magnify-minus-outline", "group": "ptz" },
+    { "id": "home", "type": "button", "label": "Home", "icon": "mdi:home", "group": "ptz" },
+    { "id": "preset", "type": "button", "label": "Preset", "icon": "mdi:bookmark-outline", "group": "ptz" }
+  ]
+}
