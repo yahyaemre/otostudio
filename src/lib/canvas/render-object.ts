@@ -26,6 +26,21 @@ function stateOf(obj: DesignObject, mode: EditorStateMode): ComponentStateStyle 
   return obj.states[mode]
 }
 
+/** Keep fill + stroke inside the declared box so export PNGs are not clipped on the far edges. */
+function innerBox(obj: DesignObject) {
+  const stroke = Math.max(0, obj.borderWidth)
+  const inset = stroke / 2 + 1
+  const width = Math.max(1, obj.width - inset * 2)
+  const height = Math.max(1, obj.height - inset * 2)
+  return {
+    left: inset,
+    top: inset,
+    width,
+    height,
+    radius: Math.min(obj.radius, width / 2, height / 2),
+  }
+}
+
 async function iconImage(
   obj: DesignObject,
   color: string,
@@ -54,7 +69,7 @@ export async function buildFabricObject(
   const style = stateOf(obj, mode)
   const children: FabricObject[] = []
 
-  const radius = Math.min(obj.radius, obj.width / 2, obj.height / 2)
+  const box = innerBox(obj)
   const fill =
     style.background === 'transparent' || obj.type === 'label' || obj.type === 'text-button'
       ? 'rgba(0,0,0,0)'
@@ -64,7 +79,7 @@ export async function buildFabricObject(
     const led = new Circle({
       left: obj.width / 2,
       top: obj.height / 2,
-      radius: Math.min(obj.width, obj.height) / 2,
+      radius: Math.max(1, Math.min(obj.width, obj.height) / 2 - 1),
       originX: 'center',
       originY: 'center',
       fill: obj.statusTone === 'ok' ? '#3D8B5F' : obj.statusTone === 'warn' ? '#C48A1A' : obj.statusTone === 'error' ? '#C44B38' : style.background,
@@ -113,13 +128,13 @@ export async function buildFabricObject(
   } else if (obj.type === 'divider') {
     children.push(
       new Rect({
-        left: 0,
-        top: 0,
-        width: obj.width,
-        height: Math.max(1, obj.height),
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: Math.max(1, box.height),
         fill: style.borderColor || style.background,
-        rx: radius,
-        ry: radius,
+        rx: box.radius,
+        ry: box.radius,
       }),
     )
   } else if (obj.type === 'image' && obj.src) {
@@ -140,24 +155,24 @@ export async function buildFabricObject(
     } catch {
       children.push(
         new Rect({
-          left: 0,
-          top: 0,
-          width: obj.width,
-          height: obj.height,
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          height: box.height,
           fill: '#DDD6CC',
-          rx: radius,
-          ry: radius,
+          rx: box.radius,
+          ry: box.radius,
         }),
       )
     }
   } else {
     const rect = new Rect({
-      left: 0,
-      top: 0,
-      width: obj.width,
-      height: obj.height,
-      rx: radius,
-      ry: radius,
+      left: box.left,
+      top: box.top,
+      width: box.width,
+      height: box.height,
+      rx: box.radius,
+      ry: box.radius,
       fill,
       stroke: obj.borderWidth > 0 ? style.borderColor : undefined,
       strokeWidth: obj.borderWidth,

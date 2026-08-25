@@ -295,6 +295,7 @@ export async function renderObjectPng(
     width: obj.width,
     height: obj.height,
     backgroundColor: transparent ? 'rgba(0,0,0,0)' : '#161310',
+    enableRetinaScaling: false,
   })
   const clone = { ...obj, x: 0, y: 0, rotation: 0, hidden: false }
   const group = await buildFabricObject(clone, mode)
@@ -318,6 +319,7 @@ export async function renderObjectSvg(obj: DesignObject, mode: EditorStateMode):
     width: obj.width,
     height: obj.height,
     backgroundColor: 'rgba(0,0,0,0)',
+    enableRetinaScaling: false,
   })
   const group = await buildFabricObject({ ...obj, x: 0, y: 0, rotation: 0, hidden: false }, mode)
   canvas.add(group)
