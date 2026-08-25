@@ -47,7 +47,7 @@ export async function exportObjects(
   project: Project,
   objects: DesignObject[],
   format: 'png' | 'svg',
-  multiplier = 2,
+  multiplier = 3,
 ): Promise<void> {
   if (format === 'svg') {
     if (objects.length === 1) {
@@ -67,7 +67,7 @@ export async function exportObjects(
 export async function exportZip(
   project: Project,
   objects: DesignObject[],
-  multiplier = 2,
+  multiplier = 3,
 ): Promise<void> {
   const zip = new JSZip()
   const root = zip.folder(slugify(project.name))!

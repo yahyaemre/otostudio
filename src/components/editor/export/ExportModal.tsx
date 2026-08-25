@@ -19,7 +19,7 @@ export function ExportModal() {
   const current = project
   const [format, setFormat] = useState<'png' | 'jpg' | 'svg' | 'json' | 'zip'>('png')
   const [target, setTarget] = useState<ExportTarget>('page')
-  const [multiplier, setMultiplier] = useState(2)
+  const [multiplier, setMultiplier] = useState(3)
   const [transparent, setTransparent] = useState(true)
   const [quality, setQuality] = useState(0.92)
   if (!open || !current) return null

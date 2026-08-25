@@ -161,7 +161,8 @@ export class CanvasEngine {
       const visible = objects.filter((obj) => !obj.hidden)
       for (const obj of visible) {
         if (this.disposed) return
-        const group = await buildFabricObject(obj, mode)
+        const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+        const group = await buildFabricObject(obj, mode, Math.max(2, Math.round(dpr * 2)))
         if (this.disposed) return
         this.canvas.add(group)
       }
@@ -261,10 +262,12 @@ export class CanvasEngine {
   }): Promise<string> {
     const prev = this.canvas.backgroundColor
     if (opts.transparent) this.canvas.backgroundColor = 'rgba(0,0,0,0)'
+    for (const obj of this.canvas.getObjects()) disableObjectCaching(obj)
     const url = this.canvas.toDataURL({
       format: opts.format === 'jpeg' ? 'jpeg' : 'png',
       quality: opts.quality ?? 0.92,
-      multiplier: opts.multiplier ?? 1,
+      multiplier: opts.multiplier ?? 3,
+      enableRetinaScaling: false,
       left: 0,
       top: 0,
       width: opts.width,
@@ -287,27 +290,33 @@ export class CanvasEngine {
 export async function renderObjectPng(
   obj: DesignObject,
   mode: EditorStateMode,
-  multiplier = 2,
+  multiplier = 3,
   transparent = true,
 ): Promise<string> {
+  const scale = Math.max(1, multiplier)
+  const width = Math.round(obj.width * scale)
+  const height = Math.round(obj.height * scale)
   const el = document.createElement('canvas')
   const canvas = new StaticCanvas(el, {
-    width: obj.width,
-    height: obj.height,
+    width,
+    height,
     backgroundColor: transparent ? 'rgba(0,0,0,0)' : '#161310',
     enableRetinaScaling: false,
+    imageSmoothingEnabled: true,
+    renderOnAddRemove: false,
   })
+  canvas.setZoom(scale)
+  const ctx = canvas.getContext()
+  if (ctx && 'imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high'
   const clone = { ...obj, x: 0, y: 0, rotation: 0, hidden: false }
-  const group = await buildFabricObject(clone, mode)
+  const group = await buildFabricObject(clone, mode, Math.max(4, scale))
+  disableObjectCaching(group)
   canvas.add(group)
   canvas.renderAll()
   const url = canvas.toDataURL({
     format: 'png',
-    multiplier,
-    left: 0,
-    top: 0,
-    width: obj.width,
-    height: obj.height,
+    multiplier: 1,
+    enableRetinaScaling: false,
   })
   canvas.dispose()
   return url
@@ -321,7 +330,8 @@ export async function renderObjectSvg(obj: DesignObject, mode: EditorStateMode):
     backgroundColor: 'rgba(0,0,0,0)',
     enableRetinaScaling: false,
   })
-  const group = await buildFabricObject({ ...obj, x: 0, y: 0, rotation: 0, hidden: false }, mode)
+  const group = await buildFabricObject({ ...obj, x: 0, y: 0, rotation: 0, hidden: false }, mode, 4)
+  disableObjectCaching(group)
   canvas.add(group)
   canvas.renderAll()
   const svg = canvas.toSVG({
@@ -331,4 +341,11 @@ export async function renderObjectSvg(obj: DesignObject, mode: EditorStateMode):
   })
   canvas.dispose()
   return svg
+}
+
+function disableObjectCaching(obj: FabricObject) {
+  obj.objectCaching = false
+  obj.dirty = true
+  const nested = obj as FabricObject & { getObjects?: () => FabricObject[] }
+  nested.getObjects?.().forEach(disableObjectCaching)
 }

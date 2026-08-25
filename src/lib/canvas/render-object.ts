@@ -41,18 +41,33 @@ function innerBox(obj: DesignObject) {
   }
 }
 
+function svgAtSize(svg: string, size: number): string {
+  const sized = /\swidth="/.test(svg)
+    ? svg.replace(/\swidth="[^"]*"/, ` width="${size}"`).replace(/\sheight="[^"]*"/, ` height="${size}"`)
+    : svg.replace(/<svg\b/, `<svg width="${size}" height="${size}"`)
+  return sized
+}
+
+function paint<T extends FabricObject>(target: T): T {
+  target.objectCaching = false
+  return target
+}
+
 async function iconImage(
   obj: DesignObject,
   color: string,
+  rasterScale: number,
 ): Promise<FabricImage | null> {
   if (!obj.icon || obj.iconPosition === 'none') return null
-  const svg = obj.icon.svg ?? (await loadIconSvg(obj.icon.name, color, obj.iconSize * 2))
+  const px = Math.max(128, Math.round(obj.iconSize * rasterScale))
+  const svg = svgAtSize(obj.icon.svg ?? (await loadIconSvg(obj.icon.name, color, px)), px)
   const img = await FabricImage.fromURL(svgToDataUrl(svg))
   img.set({
     originX: 'center',
     originY: 'center',
     selectable: false,
     evented: false,
+    objectCaching: false,
     opacity: obj.iconOpacity,
     angle: obj.iconRotation,
   })
@@ -64,6 +79,7 @@ async function iconImage(
 export async function buildFabricObject(
   obj: DesignObject,
   mode: EditorStateMode,
+  rasterScale = 2,
 ): Promise<Group> {
   await loadGoogleFont(obj.fontFamily)
   const style = stateOf(obj, mode)
@@ -85,7 +101,7 @@ export async function buildFabricObject(
       fill: obj.statusTone === 'ok' ? '#3D8B5F' : obj.statusTone === 'warn' ? '#C48A1A' : obj.statusTone === 'error' ? '#C44B38' : style.background,
       shadow: fabricShadow(style.shadow),
     })
-    children.push(led)
+    children.push(paint(led))
   } else if (obj.type === 'slider' || obj.type === 'progress') {
     const track = new Rect({
       left: 0,
@@ -111,10 +127,10 @@ export async function buildFabricObject(
       originX: 'left',
       originY: 'top',
     })
-    children.push(track, bar)
+    children.push(paint(track), paint(bar))
     if (obj.type === 'slider') {
       children.push(
-        new Circle({
+        paint(new Circle({
           left: fillW,
           top: obj.height / 2,
           radius: Math.max(8, obj.height / 2 - 2),
@@ -122,12 +138,12 @@ export async function buildFabricObject(
           originY: 'center',
           fill: obj.thumbColor,
           shadow: fabricShadow(style.shadow),
-        }),
+        })),
       )
     }
   } else if (obj.type === 'divider') {
     children.push(
-      new Rect({
+      paint(new Rect({
         left: box.left,
         top: box.top,
         width: box.width,
@@ -135,7 +151,7 @@ export async function buildFabricObject(
         fill: style.borderColor || style.background,
         rx: box.radius,
         ry: box.radius,
-      }),
+      })),
     )
   } else if (obj.type === 'image' && obj.src) {
     try {
@@ -148,13 +164,14 @@ export async function buildFabricObject(
         opacity: obj.imageOpacity,
         selectable: false,
         evented: false,
+        objectCaching: false,
       })
       img.scaleToWidth(obj.width)
       if ((img.getScaledHeight?.() ?? img.height ?? 0) > obj.height) img.scaleToHeight(obj.height)
       children.push(img)
     } catch {
       children.push(
-        new Rect({
+        paint(new Rect({
           left: box.left,
           top: box.top,
           width: box.width,
@@ -162,7 +179,7 @@ export async function buildFabricObject(
           fill: '#DDD6CC',
           rx: box.radius,
           ry: box.radius,
-        }),
+        })),
       )
     }
   } else {
@@ -180,11 +197,12 @@ export async function buildFabricObject(
       originY: 'top',
       shadow: fabricShadow(style.shadow),
       strokeUniform: true,
+      objectCaching: false,
     })
     children.push(rect)
   }
 
-  const icon = await iconImage(obj, style.iconColor)
+  const icon = await iconImage(obj, style.iconColor, rasterScale)
   const showText = obj.iconPosition !== 'only' && obj.type !== 'divider' && obj.type !== 'led' && obj.type !== 'slider' && obj.type !== 'progress' && obj.type !== 'image'
 
   if (icon) {
@@ -222,11 +240,12 @@ export async function buildFabricObject(
       charSpacing: obj.letterSpacing * 10,
       selectable: false,
       evented: false,
+      objectCaching: false,
     })
     children.push(text)
     if (obj.subtitle) {
       children.push(
-        new FabricText(obj.subtitle, {
+        paint(new FabricText(obj.subtitle, {
           left: textLeft,
           top: textTop + obj.fontSize * 0.85,
           originX: text.originX,
@@ -237,7 +256,8 @@ export async function buildFabricObject(
           opacity: 0.7,
           selectable: false,
           evented: false,
-        }),
+          objectCaching: false,
+        })),
       )
     }
   }
