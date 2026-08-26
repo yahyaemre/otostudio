@@ -1,6 +1,7 @@
 import { create } from '@/lib/zustand'
 import { applyStyleToObject, applyTokensToObject, cloneObject, objectToStyle } from '@/lib/components/factory'
 import { putProject } from '@/lib/storage/db'
+import { uniquifyAllNames } from '@/utils/unique-name'
 import type {
   Asset,
   CanvasBackground,
@@ -137,7 +138,25 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     saveStatus: 'saved',
     past: [],
     future: [],
-    setProject: (project) => set({ project, past: [], future: [], saveStatus: 'saved' }),
+    setProject: (project) => {
+      if (!project) {
+        set({ project: null, past: [], future: [], saveStatus: 'saved' })
+        return
+      }
+      const pages = project.pages.map((page) => ({
+        ...page,
+        objects: uniquifyAllNames(page.objects),
+      }))
+      const changed = pages.some((page, index) =>
+        page.objects.some((obj, objectIndex) => obj.name !== project.pages[index]!.objects[objectIndex]!.name),
+      )
+      set({
+        project: { ...project, pages },
+        past: [],
+        future: [],
+        saveStatus: changed ? 'unsaved' : 'saved',
+      })
+    },
     markSaved: () => set({ saveStatus: 'saved' }),
     markSaving: () => set({ saveStatus: 'saving' }),
     canUndo: () => get().past.length > 0,
@@ -256,14 +275,22 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       const project = get().project
       if (!project) return
       commit(
-        mapActivePage(project, (page) => ({ ...page, objects: [...page.objects, object] })),
+        mapActivePage(project, (page) => ({
+          ...page,
+          objects: uniquifyAllNames([...page.objects, object]),
+        })),
         history,
       )
     },
     addObjects: (objects) => {
       const project = get().project
       if (!project) return
-      commit(mapActivePage(project, (page) => ({ ...page, objects: [...page.objects, ...objects] })))
+      commit(
+        mapActivePage(project, (page) => ({
+          ...page,
+          objects: uniquifyAllNames([...page.objects, ...objects]),
+        })),
+      )
     },
     addAsset: (asset) => {
       const project = get().project
@@ -293,7 +320,7 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       const page = project.pages.find((item) => item.id === project.activePageId)
       if (!page) return []
       const copies = page.objects.filter((obj) => ids.includes(obj.id)).map((obj) => cloneObject(obj))
-      commit(mapActivePage(project, (item) => ({ ...item, objects: [...item.objects, ...copies] })))
+      commit(mapActivePage(project, (item) => ({ ...item, objects: uniquifyAllNames([...item.objects, ...copies]) })))
       return copies.map((obj) => obj.id)
     },
     patchObjects: (ids, patch, history = true) => {

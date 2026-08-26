@@ -33,7 +33,7 @@ export function ExportModal() {
       if (format === 'json') {
         await exportProjectFile(doc)
       } else if (format === 'zip') {
-        await exportZip(doc, objects.length ? objects : doc.pages.flatMap((p) => p.objects), multiplier)
+        await exportZip(doc, doc.pages.flatMap((p) => p.objects), multiplier)
       } else if (format === 'svg') {
         if (target === 'page' && engine) exportPageSvg(engine, doc)
         else await exportObjects(doc, objects, 'svg', multiplier)

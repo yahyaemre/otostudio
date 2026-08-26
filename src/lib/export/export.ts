@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { renderObjectPng, renderObjectSvg, type CanvasEngine } from '@/lib/canvas/engine'
 import type { DesignObject, Project } from '@/types'
 import { dataUrlToBlob, downloadBlob, downloadDataUrl } from '@/utils/download'
-import { exportFileName, slugify } from '@/utils/slug'
+import { exportFileName, slugify, uniqueSlug } from '@/utils/slug'
 
 export type ExportTarget = 'selection' | 'page' | 'all'
 export type ExportFormat = 'png' | 'jpg' | 'svg' | 'json' | 'project'
@@ -77,16 +77,21 @@ export async function exportZip(
   const labels = root.folder('labels')!
   const preview = root.folder('preview')!
 
+  const used = new Set<string>()
   for (const obj of objects) {
-    const n = await renderObjectPng(obj, 'normal', multiplier, true)
-    const p = await renderObjectPng(obj, 'pressed', multiplier, true)
-    const base = slugify(obj.name)
+    const base = uniqueSlug(obj.name, used)
     const nName = `${base}_normal.png`
     const pName = `${base}_pressed.png`
-    normal.file(nName, dataUrlToBlob(n))
-    pressed.file(pName, dataUrlToBlob(p))
-    if (obj.type === 'label') labels.file(nName, dataUrlToBlob(n))
-    if (obj.iconPosition === 'only') icons.file(nName, dataUrlToBlob(n))
+    try {
+      const n = await renderObjectPng(obj, 'normal', multiplier, true)
+      const p = await renderObjectPng(obj, 'pressed', multiplier, true)
+      normal.file(nName, dataUrlToBlob(n))
+      pressed.file(pName, dataUrlToBlob(p))
+      if (obj.type === 'label') labels.file(nName, dataUrlToBlob(n))
+      if (obj.iconPosition === 'only') icons.file(nName, dataUrlToBlob(n))
+    } catch {
+      // Keep exporting the rest if one component fails to rasterize.
+    }
   }
 
   preview.file('project.json', JSON.stringify(project, null, 2))
