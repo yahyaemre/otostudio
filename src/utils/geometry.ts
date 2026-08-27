@@ -123,5 +123,7 @@ export function scaleObjects(
     iconSize: Math.max(8, Math.round(obj.iconSize * scale)),
     radius: Math.round(obj.radius * scale),
     padding: Math.round(obj.padding * scale),
+    innerBorderWidth: Math.max(0, Math.round((obj.innerBorderWidth ?? 0) * scale)),
+    borderWidth: Math.max(0, Math.round((obj.borderWidth ?? 0) * scale)),
   }))
 }

@@ -1,4 +1,5 @@
 import { cn } from '@/utils/cn'
+import { parseColor, rgbToHex } from '@/utils/color'
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 
 export function Field({
@@ -53,13 +54,14 @@ export function ColorField({
   value: string
   onChange: (value: string) => void
 }) {
-  const hex = value.startsWith('#') ? value : '#000000'
+  const rgb = parseColor(value)
+  const hex = rgb ? rgbToHex(rgb.r, rgb.g, rgb.b) : '#000000'
   return (
     <Field label={label}>
       <div className="flex items-center gap-1.5">
         <input
           type="color"
-          value={hex.length === 7 ? hex : '#000000'}
+          value={hex}
           onChange={(e) => onChange(e.target.value.toUpperCase())}
           className="h-8 w-8 overflow-hidden rounded-[8px] border border-line"
           aria-label={label}

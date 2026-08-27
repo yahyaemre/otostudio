@@ -2,6 +2,7 @@ import {
   Circle,
   FabricImage,
   FabricText,
+  Gradient,
   Group,
   Rect,
   Shadow,
@@ -10,6 +11,7 @@ import {
 import { loadGoogleFont } from '@/lib/fonts/google-fonts'
 import { loadIconSvg, svgToDataUrl } from '@/lib/icons/iconify'
 import type { ComponentStateStyle, DesignObject, EditorStateMode, ShadowStyle } from '@/types'
+import { toRgba } from '@/utils/color'
 
 function fabricShadow(shadow: ShadowStyle): Shadow | undefined {
   if (!shadow.enabled || shadow.kind === 'none') return undefined
@@ -53,6 +55,39 @@ function paint<T extends FabricObject>(target: T): T {
   return target
 }
 
+function isGlass(obj: DesignObject) {
+  return obj.surface === 'glass'
+}
+
+function glassGradient(tint: string, mode: EditorStateMode) {
+  const bottom = mode === 'pressed' ? 0.46 : mode === 'disabled' ? 0.14 : 0.3
+  const frost = mode === 'pressed' ? 0.1 : 0.22
+  return new Gradient({
+    type: 'linear',
+    gradientUnits: 'percentage',
+    coords: { x1: 0, y1: 0, x2: 0, y2: 1 },
+    colorStops: [
+      { offset: 0, color: `rgba(255,255,255,${frost})` },
+      { offset: 0.42, color: 'rgba(255,255,255,0.06)' },
+      { offset: 0.72, color: toRgba(tint, 0.05) },
+      { offset: 1, color: toRgba(tint, bottom) },
+    ],
+  })
+}
+
+function glassSheen() {
+  return new Gradient({
+    type: 'radial',
+    gradientUnits: 'percentage',
+    coords: { x1: 0.32, y1: 0.12, x2: 0.32, y2: 0.12, r1: 0, r2: 0.9 },
+    colorStops: [
+      { offset: 0, color: 'rgba(255,255,255,0.28)' },
+      { offset: 0.4, color: 'rgba(255,255,255,0.07)' },
+      { offset: 1, color: 'rgba(255,255,255,0)' },
+    ],
+  })
+}
+
 async function iconImage(
   obj: DesignObject,
   color: string,
@@ -86,8 +121,10 @@ export async function buildFabricObject(
   const children: FabricObject[] = []
 
   const box = innerBox(obj)
-  const fill =
-    style.background === 'transparent' || obj.type === 'label' || obj.type === 'text-button'
+  const glass = isGlass(obj)
+  const fill = glass
+    ? glassGradient(style.background === 'transparent' ? '#FFFFFF' : style.background, mode)
+    : style.background === 'transparent' || obj.type === 'label' || obj.type === 'text-button'
       ? 'rgba(0,0,0,0)'
       : style.background
 
@@ -200,21 +237,48 @@ export async function buildFabricObject(
       objectCaching: false,
     })
     children.push(rect)
+    if (glass) {
+      children.push(
+        paint(
+          new Rect({
+            left: box.left,
+            top: box.top,
+            width: box.width,
+            height: box.height,
+            rx: box.radius,
+            ry: box.radius,
+            fill: glassSheen(),
+            originX: 'left',
+            originY: 'top',
+            selectable: false,
+            evented: false,
+            objectCaching: false,
+          }),
+        ),
+      )
+    }
   }
 
   const icon = await iconImage(obj, style.iconColor, rasterScale)
+  const iconOutline =
+    icon && (obj.innerBorderWidth ?? 0) > 0 ? await iconImage(obj, obj.innerBorderColor || '#FFFFFF', rasterScale) : null
   const showText = obj.iconPosition !== 'only' && obj.type !== 'divider' && obj.type !== 'led' && obj.type !== 'slider' && obj.type !== 'progress' && obj.type !== 'image'
 
   if (icon) {
-    if (obj.iconPosition === 'only') {
-      icon.set({ left: obj.width / 2, top: obj.height / 2 })
-    } else if (obj.iconPosition === 'left') {
-      icon.set({ left: obj.padding + obj.iconSize / 2, top: obj.height / 2 })
-    } else if (obj.iconPosition === 'right') {
-      icon.set({ left: obj.width - obj.padding - obj.iconSize / 2, top: obj.height / 2 })
-    } else {
-      icon.set({ left: obj.width / 2, top: obj.padding + obj.iconSize / 2 })
+    const place = (target: FabricImage) => {
+      if (obj.iconPosition === 'only') target.set({ left: obj.width / 2, top: obj.height / 2 })
+      else if (obj.iconPosition === 'left') target.set({ left: obj.padding + obj.iconSize / 2, top: obj.height / 2 })
+      else if (obj.iconPosition === 'right') target.set({ left: obj.width - obj.padding - obj.iconSize / 2, top: obj.height / 2 })
+      else target.set({ left: obj.width / 2, top: obj.padding + obj.iconSize / 2 })
     }
+    if (iconOutline) {
+      const grow = 1 + (Math.max(0, obj.innerBorderWidth) * 2) / Math.max(obj.iconSize, 1)
+      iconOutline.scaleX = (icon.scaleX ?? 1) * grow
+      iconOutline.scaleY = (icon.scaleY ?? 1) * grow
+      place(iconOutline)
+      children.push(iconOutline)
+    }
+    place(icon)
     children.push(icon)
   }
 
@@ -228,6 +292,7 @@ export async function buildFabricObject(
       textLeft = obj.padding + (obj.icon && obj.iconPosition === 'left' ? obj.iconSize + 8 : 0)
     }
     const label = obj.type === 'value' || obj.type === 'counter' ? String(obj.value || obj.label) : obj.label
+    const inner = Math.max(0, obj.innerBorderWidth ?? 0)
     const text = new FabricText(label, {
       left: textLeft,
       top: textTop,
@@ -237,6 +302,10 @@ export async function buildFabricObject(
       fontFamily: obj.fontFamily,
       fontWeight: String(obj.fontWeight),
       fill: style.textColor,
+      stroke: inner > 0 ? obj.innerBorderColor || '#FFFFFF' : undefined,
+      strokeWidth: inner,
+      paintFirst: 'stroke',
+      strokeLineJoin: 'round',
       charSpacing: obj.letterSpacing * 10,
       selectable: false,
       evented: false,
@@ -253,6 +322,10 @@ export async function buildFabricObject(
           fontSize: Math.max(10, obj.fontSize - 4),
           fontFamily: obj.fontFamily,
           fill: style.textColor,
+          stroke: inner > 0 ? obj.innerBorderColor || '#FFFFFF' : undefined,
+          strokeWidth: inner > 0 ? Math.max(1, inner - 0.5) : 0,
+          paintFirst: 'stroke',
+          strokeLineJoin: 'round',
           opacity: 0.7,
           selectable: false,
           evented: false,

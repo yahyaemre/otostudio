@@ -68,6 +68,12 @@ export function parseColor(input: string): { r: number; g: number; b: number } |
   return null
 }
 
+export function toRgba(input: string, alpha: number): string {
+  const rgb = parseColor(input)
+  if (!rgb) return `rgba(255,255,255,${clamp(alpha, 0, 1)})`
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${clamp(alpha, 0, 1)})`
+}
+
 export function toHex(input: string, fallback = '#E85D04'): string {
   const rgb = parseColor(input)
   if (!rgb) return fallback

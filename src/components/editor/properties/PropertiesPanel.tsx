@@ -8,7 +8,7 @@ import { checkDesign } from '@/lib/validation/check'
 import { useEditorStore } from '@/store/editor-store'
 import { useLibraryStore } from '@/store/library-store'
 import { activePage, selectedObjects, useProjectStore } from '@/store/project-store'
-import type { ComponentType, DesignObject, EditorStateMode, TokenColorKey } from '@/types'
+import type { ComponentType, DesignObject, EditorStateMode, SurfaceKind, TokenColorKey } from '@/types'
 import { formatHsl, formatRgb } from '@/utils/color'
 import { useState } from 'react'
 
@@ -153,7 +153,7 @@ function ObjectProps({ objects }: { objects: DesignObject[] }) {
       <TextInput
         type="number"
         step={step}
-        value={mixed(objects, (o) => o[key] as number)}
+        value={mixed(objects, (o) => (o[key] as number) ?? 0)}
         onChange={(e) => patchObjects(ids, { [key]: Number(e.target.value) } as Partial<DesignObject>)}
       />
     </Field>
@@ -195,6 +195,7 @@ function ObjectProps({ objects }: { objects: DesignObject[] }) {
         {num('H (px)', 'height')}
         {num('Radius', 'radius')}
         {num('Pad', 'padding')}
+        {num('Border', 'borderWidth')}
       </div>
       <AtenMap objects={objects} canvasWidth={project.canvasWidth} canvasHeight={project.canvasHeight} />
       <div className="mt-2 flex flex-wrap gap-1">
@@ -238,7 +239,7 @@ function ObjectProps({ objects }: { objects: DesignObject[] }) {
           </UiButton>
         ))}
       </div>
-      <ColorField label="Background" value={style.background} onChange={(v) => patchState(ids, stateMode, { background: v })} />
+      <ColorField label={first.surface === 'glass' ? 'Tint' : 'Background'} value={style.background} onChange={(v) => patchState(ids, stateMode, { background: v })} />
       <div className="mt-2">
         <ColorField label="Text" value={style.textColor} onChange={(v) => patchState(ids, stateMode, { textColor: v })} />
       </div>
@@ -247,6 +248,27 @@ function ObjectProps({ objects }: { objects: DesignObject[] }) {
       </div>
       <div className="mt-2">
         <ColorField label="Icon" value={style.iconColor} onChange={(v) => patchState(ids, stateMode, { iconColor: v })} />
+      </div>
+      <Field label="Surface" className="mt-2">
+        <SelectInput
+          value={mixed(objects, (o) => o.surface ?? 'solid')}
+          onChange={(e) => patchObjects(ids, { surface: e.target.value as SurfaceKind })}
+        >
+          <option value="solid">Solid</option>
+          <option value="glass">Liquid glass</option>
+        </SelectInput>
+      </Field>
+      <h3 className="mt-4 mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Inner border</h3>
+      <p className="mb-2 text-[11px] text-muted">Outline on icon and text together.</p>
+      <div className="grid grid-cols-2 gap-2">
+        {num('Width', 'innerBorderWidth', 0.5)}
+      </div>
+      <div className="mt-2">
+        <ColorField
+          label="Color"
+          value={first.innerBorderColor ?? '#FFFFFF'}
+          onChange={(v) => patchObjects(ids, { innerBorderColor: v })}
+        />
       </div>
       <p className="mt-1 text-[11px] text-muted">
         HEX {style.background} · RGB {formatRgb(style.background)} · HSL {formatHsl(style.background)}

@@ -23,6 +23,7 @@ export type IconPosition = 'left' | 'right' | 'top' | 'only' | 'none'
 export type TextAlign = 'left' | 'center' | 'right'
 export type ShadowKind = 'soft' | 'medium' | 'hard' | 'inset' | 'neumorphic' | 'none'
 export type BackgroundKind = 'solid' | 'gradient' | 'image'
+export type SurfaceKind = 'solid' | 'glass'
 export type ThemeMode = 'light' | 'dark' | 'custom'
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error'
 export type LibraryTab = 'components' | 'icons' | 'images' | 'fonts' | 'layers' | 'assets'
@@ -114,6 +115,9 @@ export interface DesignObject {
   lineHeight: number
   textAlign: TextAlign
   borderWidth: number
+  surface: SurfaceKind
+  innerBorderWidth: number
+  innerBorderColor: string
   radius: number
   padding: number
   styleId: string | null
@@ -156,6 +160,9 @@ export interface SavedStyle {
   name: string
   radius: number
   borderWidth: number
+  surface: SurfaceKind
+  innerBorderWidth: number
+  innerBorderColor: string
   fontFamily: string
   fontWeight: number
   fontSize: number
